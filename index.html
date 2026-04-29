@@ -1,0 +1,2417 @@
+<!DOCTYPE html>
+<html lang="is">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<title>Díon — Finndu rétta staðinn</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Fraunces:ital,opsz,wght@0,9..144,300;0,9..144,400;0,9..144,600;0,9..144,800;1,9..144,400&family=JetBrains+Mono:wght@400;500;700&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --bg: #2a1a2e;
+    --bg-2: #3a2440;
+    --bg-3: #1f1322;
+    --ink: #fdf2f8;
+    --ink-dim: #d4b8d0;
+    --ink-faint: #8a7088;
+    --hot: #ff5c9c;
+    --hot-2: #ff8ac1;
+    --hot-soft: #ffb3d4;
+    --cool: #a78bfa;
+    --lime: #d4ff7a;
+    --gold: #ffd166;
+    --line: rgba(253, 242, 248, 0.10);
+    --line-strong: rgba(253, 242, 248, 0.22);
+    --glass: rgba(58, 36, 64, 0.78);
+  }
+
+  * { box-sizing: border-box; margin: 0; padding: 0; -webkit-tap-highlight-color: transparent; }
+
+  html, body {
+    height: 100%;
+    overflow: hidden;
+    background: var(--bg);
+    color: var(--ink);
+    font-family: 'Fraunces', serif;
+    font-feature-settings: "ss01", "ss02";
+    -webkit-font-smoothing: antialiased;
+  }
+
+  body {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    background:
+      radial-gradient(ellipse at 20% 10%, rgba(255, 92, 156, 0.22), transparent 50%),
+      radial-gradient(ellipse at 80% 80%, rgba(167, 139, 250, 0.14), transparent 50%),
+      var(--bg-3);
+  }
+
+  /* Phone frame */
+  .phone {
+    width: min(420px, 100vw);
+    height: min(900px, 100vh);
+    background: var(--bg);
+    position: relative;
+    overflow: hidden;
+    border-radius: 0;
+    box-shadow:
+      0 0 0 1px rgba(253, 242, 248, 0.08),
+      0 60px 120px -20px rgba(20, 0, 30, 0.6);
+  }
+
+  @media (min-width: 480px) {
+    .phone {
+      border-radius: 44px;
+      border: 8px solid #1a0e1d;
+      box-shadow:
+        0 0 0 1px rgba(253, 242, 248, 0.06),
+        0 80px 140px -20px rgba(20, 0, 30, 0.8),
+        inset 0 0 0 2px rgba(253, 242, 248, 0.04);
+    }
+  }
+
+  /* Status bar */
+  .status-bar {
+    position: absolute; top: 0; left: 0; right: 0;
+    height: 44px;
+    display: flex; align-items: center; justify-content: space-between;
+    padding: 0 28px;
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 13px;
+    font-weight: 500;
+    color: var(--ink);
+    z-index: 100;
+    pointer-events: none;
+  }
+  .status-bar .icons { display: flex; gap: 6px; align-items: center; }
+  .status-bar .icons span { display: inline-block; }
+  .signal { display: inline-flex; gap: 2px; align-items: flex-end; }
+  .signal i { display: block; width: 3px; background: var(--ink); border-radius: 1px; }
+  .signal i:nth-child(1) { height: 4px; }
+  .signal i:nth-child(2) { height: 6px; }
+  .signal i:nth-child(3) { height: 8px; }
+  .signal i:nth-child(4) { height: 10px; }
+  .battery {
+    width: 24px; height: 11px; border: 1px solid var(--ink); border-radius: 3px;
+    position: relative; padding: 1px;
+  }
+  .battery::after {
+    content: ''; position: absolute; right: -3px; top: 3px;
+    width: 2px; height: 5px; background: var(--ink); border-radius: 0 1px 1px 0;
+  }
+  .battery i { display: block; width: 80%; height: 100%; background: var(--ink); border-radius: 1px; }
+
+  /* Screen container */
+  .screens {
+    position: absolute; inset: 0;
+    overflow: hidden;
+  }
+  .screen {
+    position: absolute; inset: 0;
+    overflow-y: auto;
+    overflow-x: hidden;
+    padding-top: 44px;
+    padding-bottom: 92px;
+    opacity: 0;
+    pointer-events: none;
+    transition: opacity 0.25s ease;
+    -webkit-overflow-scrolling: touch;
+    scrollbar-width: none;
+  }
+  .screen::-webkit-scrollbar { display: none; }
+  .screen.active {
+    opacity: 1;
+    pointer-events: auto;
+  }
+
+  /* Tab bar */
+  .tabbar {
+    position: absolute; bottom: 0; left: 0; right: 0;
+    height: 92px;
+    background: linear-gradient(to top, var(--bg) 60%, transparent);
+    display: flex;
+    align-items: flex-start;
+    padding: 14px 16px 0;
+    z-index: 50;
+    backdrop-filter: blur(20px);
+  }
+  .tabbar-inner {
+    flex: 1;
+    display: flex;
+    background: rgba(255,255,255,0.04);
+    border: 1px solid var(--line);
+    border-radius: 22px;
+    padding: 6px;
+    backdrop-filter: blur(20px);
+  }
+  .tab {
+    flex: 1;
+    display: flex; flex-direction: column; align-items: center; justify-content: center;
+    gap: 3px;
+    padding: 8px 0;
+    border: none;
+    background: transparent;
+    color: var(--ink-faint);
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 9px;
+    font-weight: 500;
+    text-transform: uppercase;
+    letter-spacing: 0.08em;
+    cursor: pointer;
+    border-radius: 16px;
+    transition: all 0.2s ease;
+  }
+  .tab svg { width: 22px; height: 22px; stroke: currentColor; fill: none; stroke-width: 1.6; }
+  .tab.active { color: var(--ink); background: rgba(255, 61, 110, 0.12); }
+  .tab.active svg { stroke: var(--hot); }
+  .tab:hover { color: var(--ink-dim); }
+
+  /* === HEADER === */
+  .hdr {
+    padding: 14px 24px 18px;
+    display: flex; justify-content: space-between; align-items: flex-start;
+  }
+  .hdr-greeting {
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 10px; text-transform: uppercase;
+    color: var(--ink-faint); letter-spacing: 0.15em;
+    margin-bottom: 4px;
+  }
+  .hdr-title {
+    font-size: 32px; font-weight: 300; line-height: 1;
+    font-style: italic;
+    letter-spacing: -0.02em;
+  }
+  .hdr-title em { font-style: normal; color: var(--hot); font-weight: 600; }
+
+  .points-pill {
+    display: inline-flex; align-items: center; gap: 6px;
+    background: linear-gradient(135deg, rgba(255, 200, 87, 0.15), rgba(255, 138, 61, 0.08));
+    border: 1px solid rgba(255, 200, 87, 0.3);
+    padding: 8px 12px;
+    border-radius: 999px;
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 11px;
+    color: var(--gold);
+    cursor: pointer;
+  }
+  .points-pill svg { width: 12px; height: 12px; }
+
+  /* === HOME / FEED === */
+  .live-banner {
+    margin: 0 24px 20px;
+    padding: 14px 16px;
+    background: linear-gradient(90deg, rgba(255, 61, 110, 0.12), rgba(255, 138, 61, 0.04));
+    border: 1px solid rgba(255, 61, 110, 0.25);
+    border-radius: 16px;
+    display: flex; align-items: center; gap: 12px;
+  }
+  .pulse {
+    width: 8px; height: 8px;
+    background: var(--hot); border-radius: 50%;
+    box-shadow: 0 0 0 0 rgba(255, 61, 110, 0.7);
+    animation: pulse 1.6s infinite;
+    flex-shrink: 0;
+  }
+  @keyframes pulse {
+    0% { box-shadow: 0 0 0 0 rgba(255, 61, 110, 0.7); }
+    70% { box-shadow: 0 0 0 12px rgba(255, 61, 110, 0); }
+    100% { box-shadow: 0 0 0 0 rgba(255, 61, 110, 0); }
+  }
+  .live-banner-text { flex: 1; font-size: 13px; }
+  .live-banner-text strong { font-weight: 600; }
+  .live-banner-text em { font-style: normal; color: var(--ink-dim); font-size: 11px; display: block; margin-top: 2px; font-family: 'JetBrains Mono', monospace; }
+
+  /* Section heading */
+  .section-h {
+    padding: 0 24px;
+    margin: 28px 0 14px;
+    display: flex; justify-content: space-between; align-items: baseline;
+  }
+  .section-h h2 {
+    font-size: 22px; font-weight: 400; font-style: italic;
+    letter-spacing: -0.01em;
+  }
+  .section-h .meta {
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 10px;
+    color: var(--ink-faint);
+    text-transform: uppercase;
+    letter-spacing: 0.1em;
+  }
+
+  /* Filter chips */
+  .filters {
+    display: flex; gap: 8px;
+    padding: 0 24px 18px;
+    overflow-x: auto;
+    scrollbar-width: none;
+  }
+  .filters::-webkit-scrollbar { display: none; }
+  .chip {
+    flex-shrink: 0;
+    padding: 8px 14px;
+    background: transparent;
+    border: 1px solid var(--line);
+    border-radius: 999px;
+    color: var(--ink-dim);
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 11px;
+    font-weight: 500;
+    cursor: pointer;
+    transition: all 0.2s ease;
+    text-transform: uppercase;
+    letter-spacing: 0.05em;
+  }
+  .chip.active {
+    background: var(--ink);
+    color: var(--bg);
+    border-color: var(--ink);
+  }
+  .chip:not(.active):hover { border-color: var(--line-strong); color: var(--ink); }
+
+  /* Venue cards in feed */
+  .feed { padding: 0 24px; display: flex; flex-direction: column; gap: 14px; }
+  .venue-card {
+    background: rgba(255,255,255,0.03);
+    border: 1px solid var(--line);
+    border-radius: 20px;
+    padding: 18px;
+    cursor: pointer;
+    transition: all 0.2s ease;
+    position: relative;
+    overflow: hidden;
+  }
+  .venue-card:hover { border-color: var(--line-strong); transform: translateY(-1px); }
+  .venue-card-top { display: flex; justify-content: space-between; align-items: flex-start; gap: 12px; margin-bottom: 10px; }
+  .venue-name {
+    font-size: 20px; font-weight: 500;
+    letter-spacing: -0.01em;
+  }
+  .venue-meta {
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 10px;
+    color: var(--ink-faint);
+    text-transform: uppercase;
+    letter-spacing: 0.08em;
+    margin-top: 3px;
+  }
+
+  /* Crowd indicator */
+  .crowd {
+    flex-shrink: 0;
+    text-align: right;
+  }
+  .crowd-bars {
+    display: inline-flex; gap: 2px; align-items: flex-end;
+    margin-bottom: 3px;
+  }
+  .crowd-bars i {
+    display: block; width: 4px;
+    background: var(--ink-faint);
+    border-radius: 1px;
+  }
+  .crowd-bars i:nth-child(1) { height: 6px; }
+  .crowd-bars i:nth-child(2) { height: 10px; }
+  .crowd-bars i:nth-child(3) { height: 14px; }
+  .crowd-bars i:nth-child(4) { height: 18px; }
+  .crowd-bars.busy i:nth-child(-n+3) { background: var(--hot); }
+  .crowd-bars.busy i:nth-child(4) { background: var(--ink-faint); }
+  .crowd-bars.packed i { background: var(--hot); }
+  .crowd-bars.chill i:nth-child(-n+1) { background: var(--cool); }
+  .crowd-bars.medium i:nth-child(-n+2) { background: var(--lime); }
+  .crowd-label {
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 9px;
+    color: var(--ink-dim);
+    text-transform: uppercase;
+    letter-spacing: 0.1em;
+  }
+
+  .vibe-tags { display: flex; gap: 6px; flex-wrap: wrap; margin-bottom: 10px; }
+  .vibe {
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 9px;
+    color: var(--ink-dim);
+    text-transform: uppercase;
+    letter-spacing: 0.1em;
+    padding: 3px 8px;
+    border: 1px solid var(--line);
+    border-radius: 4px;
+  }
+  .vibe.hot { color: var(--hot); border-color: rgba(255, 61, 110, 0.3); }
+  .vibe.cool { color: var(--cool); border-color: rgba(109, 217, 255, 0.3); }
+  .vibe.lime { color: var(--lime); border-color: rgba(212, 255, 61, 0.3); }
+  .vibe.gold { color: var(--gold); border-color: rgba(255, 200, 87, 0.3); }
+
+  .happyhour-row {
+    display: flex; justify-content: space-between; align-items: center;
+    padding-top: 10px;
+    border-top: 1px dashed var(--line);
+    margin-top: 4px;
+  }
+  .hh-price {
+    font-size: 18px;
+    font-weight: 600;
+    color: var(--lime);
+    font-family: 'JetBrains Mono', monospace;
+  }
+  .hh-price s { color: var(--ink-faint); margin-right: 6px; font-weight: 400; }
+  .hh-time {
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 10px;
+    color: var(--ink-dim);
+    text-transform: uppercase;
+    letter-spacing: 0.08em;
+  }
+  .hh-time.ending { color: var(--hot-2); }
+
+  .last-update {
+    position: absolute;
+    top: 16px; right: 16px;
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 8px;
+    color: var(--ink-faint);
+    text-transform: uppercase;
+    letter-spacing: 0.1em;
+  }
+
+  /* === MAP SCREEN === */
+  .map-wrap {
+    position: relative;
+    width: 100%;
+    height: calc(100% - 0px);
+  }
+  .map-canvas {
+    position: absolute; inset: 0;
+    background:
+      radial-gradient(ellipse at 30% 40%, rgba(255, 92, 156, 0.22), transparent 35%),
+      radial-gradient(ellipse at 70% 60%, rgba(167, 139, 250, 0.16), transparent 40%),
+      radial-gradient(ellipse at 50% 80%, rgba(212, 255, 122, 0.10), transparent 35%),
+      var(--bg-3);
+  }
+  .map-canvas svg {
+    width: 100%;
+    height: 100%;
+    display: block;
+  }
+
+  .map-search {
+    position: absolute;
+    top: 56px; left: 16px; right: 16px;
+    background: var(--glass);
+    backdrop-filter: blur(20px);
+    border: 1px solid var(--line);
+    border-radius: 16px;
+    padding: 12px 16px;
+    display: flex; align-items: center; gap: 10px;
+    z-index: 20;
+  }
+  .map-search svg { width: 16px; height: 16px; stroke: var(--ink-dim); fill: none; stroke-width: 2; flex-shrink: 0; }
+  .map-search input {
+    flex: 1;
+    background: transparent;
+    border: none;
+    color: var(--ink);
+    font-family: 'Fraunces', serif;
+    font-size: 14px;
+    outline: none;
+  }
+  .map-search input::placeholder { color: var(--ink-faint); }
+
+  /* Map pins */
+  .pin {
+    position: absolute;
+    transform: translate(-50%, -50%);
+    cursor: pointer;
+    z-index: 5;
+  }
+  .pin-dot {
+    width: 14px; height: 14px;
+    border-radius: 50%;
+    background: var(--ink);
+    border: 2px solid var(--bg);
+    box-shadow: 0 2px 8px rgba(0,0,0,0.4);
+    position: relative;
+  }
+  .pin-dot::before {
+    content: '';
+    position: absolute;
+    inset: -8px;
+    border-radius: 50%;
+    border: 1px solid currentColor;
+    opacity: 0.3;
+    animation: ping 2s infinite;
+  }
+  .pin.hot .pin-dot { background: var(--hot); color: var(--hot); }
+  .pin.cool .pin-dot { background: var(--cool); color: var(--cool); }
+  .pin.lime .pin-dot { background: var(--lime); color: var(--lime); }
+  .pin.gold .pin-dot { background: var(--gold); color: var(--gold); }
+  @keyframes ping {
+    0% { transform: scale(1); opacity: 0.4; }
+    100% { transform: scale(2.4); opacity: 0; }
+  }
+  .pin-label {
+    position: absolute;
+    top: 18px; left: 50%;
+    transform: translateX(-50%);
+    background: var(--glass);
+    backdrop-filter: blur(10px);
+    border: 1px solid var(--line);
+    padding: 4px 8px;
+    border-radius: 8px;
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 9px;
+    color: var(--ink);
+    white-space: nowrap;
+    text-transform: uppercase;
+    letter-spacing: 0.05em;
+  }
+
+  /* Heatmap blob */
+  .heat-blob {
+    position: absolute;
+    border-radius: 50%;
+    filter: blur(30px);
+    opacity: 0.6;
+    pointer-events: none;
+    z-index: 1;
+    animation: drift 8s ease-in-out infinite alternate;
+  }
+  @keyframes drift {
+    from { transform: translate(0,0) scale(1); }
+    to { transform: translate(8px, -6px) scale(1.05); }
+  }
+
+  /* Map legend */
+  .map-legend {
+    position: absolute;
+    bottom: 110px; left: 16px;
+    background: var(--glass);
+    backdrop-filter: blur(20px);
+    border: 1px solid var(--line);
+    border-radius: 12px;
+    padding: 10px 12px;
+    z-index: 20;
+  }
+  .legend-title {
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 8px; text-transform: uppercase;
+    color: var(--ink-faint); letter-spacing: 0.1em;
+    margin-bottom: 6px;
+  }
+  .legend-row {
+    display: flex; align-items: center; gap: 8px;
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 10px;
+    color: var(--ink-dim);
+    margin-bottom: 3px;
+  }
+  .legend-row:last-child { margin-bottom: 0; }
+  .legend-row i { width: 8px; height: 8px; border-radius: 50%; flex-shrink: 0; }
+
+  .map-toggle {
+    position: absolute;
+    bottom: 110px; right: 16px;
+    z-index: 20;
+    display: flex; flex-direction: column; gap: 8px;
+  }
+  .map-btn {
+    width: 44px; height: 44px;
+    background: var(--glass);
+    backdrop-filter: blur(20px);
+    border: 1px solid var(--line);
+    border-radius: 12px;
+    display: flex; align-items: center; justify-content: center;
+    cursor: pointer;
+    color: var(--ink);
+  }
+  .map-btn svg { width: 18px; height: 18px; stroke: currentColor; fill: none; stroke-width: 1.6; }
+  .map-btn.active { background: var(--hot); color: white; border-color: var(--hot); }
+
+  /* === VENUE DETAIL === */
+  .detail-hero {
+    height: 240px;
+    position: relative;
+    overflow: hidden;
+    background:
+      radial-gradient(ellipse at 30% 40%, rgba(255, 92, 156, 0.55), transparent 60%),
+      radial-gradient(ellipse at 70% 70%, rgba(167, 139, 250, 0.4), transparent 50%),
+      var(--bg-2);
+  }
+  .detail-hero::after {
+    content: '';
+    position: absolute;
+    inset: 0;
+    background: linear-gradient(to bottom, transparent 40%, var(--bg) 100%);
+  }
+  .detail-back {
+    position: absolute;
+    top: 56px; left: 20px;
+    width: 40px; height: 40px;
+    background: var(--glass);
+    backdrop-filter: blur(20px);
+    border: 1px solid var(--line);
+    border-radius: 12px;
+    display: flex; align-items: center; justify-content: center;
+    cursor: pointer;
+    z-index: 10;
+    color: var(--ink);
+  }
+  .detail-back svg { width: 16px; height: 16px; stroke: currentColor; fill: none; stroke-width: 2; }
+
+  .detail-fav {
+    position: absolute;
+    top: 56px; right: 20px;
+    width: 40px; height: 40px;
+    background: var(--glass);
+    backdrop-filter: blur(20px);
+    border: 1px solid var(--line);
+    border-radius: 12px;
+    display: flex; align-items: center; justify-content: center;
+    cursor: pointer;
+    z-index: 10;
+    color: var(--ink);
+  }
+  .detail-fav svg { width: 16px; height: 16px; stroke: currentColor; fill: var(--ink-faint); stroke-width: 1.5; transition: all 0.2s; }
+  .detail-fav.active svg { fill: var(--hot); stroke: var(--hot); }
+
+  .detail-body {
+    padding: 0 24px;
+    margin-top: -40px;
+    position: relative;
+    z-index: 5;
+  }
+  .detail-name {
+    font-size: 38px;
+    font-weight: 300;
+    font-style: italic;
+    letter-spacing: -0.02em;
+    line-height: 1;
+    margin-bottom: 10px;
+  }
+  .detail-meta-row {
+    display: flex; align-items: center; gap: 14px;
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 10px;
+    color: var(--ink-dim);
+    text-transform: uppercase;
+    letter-spacing: 0.08em;
+    margin-bottom: 18px;
+  }
+  .detail-meta-row span { display: flex; align-items: center; gap: 5px; }
+  .detail-meta-row .dot { width: 3px; height: 3px; background: var(--ink-faint); border-radius: 50%; }
+
+  .detail-status {
+    background: rgba(255,255,255,0.03);
+    border: 1px solid var(--line);
+    border-radius: 18px;
+    padding: 18px;
+    margin-bottom: 20px;
+  }
+  .detail-status-h {
+    display: flex; justify-content: space-between; align-items: center;
+    margin-bottom: 14px;
+  }
+  .detail-status-h h3 {
+    font-size: 14px;
+    font-family: 'JetBrains Mono', monospace;
+    text-transform: uppercase;
+    letter-spacing: 0.08em;
+    color: var(--ink-dim);
+    font-weight: 500;
+  }
+  .detail-status-h .live {
+    display: flex; align-items: center; gap: 6px;
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 9px;
+    color: var(--hot);
+    text-transform: uppercase;
+    letter-spacing: 0.1em;
+  }
+
+  .status-grid {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 12px;
+  }
+  .status-cell {
+    background: rgba(255,255,255,0.025);
+    border-radius: 12px;
+    padding: 12px;
+  }
+  .status-cell-label {
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 9px;
+    color: var(--ink-faint);
+    text-transform: uppercase;
+    letter-spacing: 0.1em;
+    margin-bottom: 6px;
+  }
+  .status-cell-value {
+    font-size: 18px;
+    font-weight: 500;
+    color: var(--ink);
+  }
+  .status-cell-value.lime { color: var(--lime); }
+  .status-cell-value.hot { color: var(--hot); }
+
+  .happyhour-block {
+    background: linear-gradient(135deg, rgba(212, 255, 61, 0.08), rgba(109, 217, 255, 0.04));
+    border: 1px solid rgba(212, 255, 61, 0.2);
+    border-radius: 18px;
+    padding: 18px;
+    margin-bottom: 20px;
+  }
+  .hh-block-h {
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 10px;
+    text-transform: uppercase;
+    letter-spacing: 0.12em;
+    color: var(--lime);
+    margin-bottom: 10px;
+  }
+  .hh-deal {
+    font-size: 22px;
+    font-style: italic;
+    font-weight: 400;
+    margin-bottom: 4px;
+  }
+  .hh-window {
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 11px;
+    color: var(--ink-dim);
+  }
+
+  .events-block {
+    margin-bottom: 24px;
+  }
+  .event-item {
+    display: flex;
+    gap: 14px;
+    padding: 14px 0;
+    border-bottom: 1px solid var(--line);
+  }
+  .event-item:last-child { border-bottom: none; }
+  .event-time {
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 12px;
+    color: var(--gold);
+    font-weight: 600;
+    min-width: 50px;
+  }
+  .event-info { flex: 1; }
+  .event-name { font-size: 15px; font-weight: 500; margin-bottom: 2px; }
+  .event-tag {
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 9px;
+    color: var(--ink-faint);
+    text-transform: uppercase;
+    letter-spacing: 0.1em;
+  }
+
+  .checkin-cta {
+    display: block;
+    width: 100%;
+    background: var(--ink);
+    color: var(--bg);
+    border: none;
+    padding: 18px;
+    border-radius: 16px;
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 12px;
+    font-weight: 600;
+    text-transform: uppercase;
+    letter-spacing: 0.1em;
+    cursor: pointer;
+    margin-bottom: 20px;
+    transition: transform 0.1s;
+  }
+  .checkin-cta:hover { background: var(--hot); color: white; }
+  .checkin-cta:active { transform: scale(0.98); }
+  .checkin-cta .pts {
+    background: var(--gold);
+    color: var(--bg);
+    padding: 2px 6px;
+    border-radius: 4px;
+    margin-left: 6px;
+  }
+
+  /* === HAPPY HOUR LIST === */
+  .hh-list { padding: 0 24px; display: flex; flex-direction: column; gap: 12px; }
+  .hh-card {
+    display: flex;
+    background: rgba(255,255,255,0.03);
+    border: 1px solid var(--line);
+    border-radius: 18px;
+    padding: 16px;
+    cursor: pointer;
+    transition: all 0.2s ease;
+    gap: 14px;
+    align-items: center;
+  }
+  .hh-card:hover { border-color: var(--line-strong); }
+  .hh-time-badge {
+    flex-shrink: 0;
+    width: 64px;
+    text-align: center;
+    padding: 10px 6px;
+    border-radius: 12px;
+    background: rgba(212, 255, 61, 0.08);
+    border: 1px solid rgba(212, 255, 61, 0.2);
+  }
+  .hh-time-badge.ending {
+    background: rgba(255, 138, 61, 0.08);
+    border-color: rgba(255, 138, 61, 0.3);
+  }
+  .hh-time-badge.ending .h { color: var(--hot-2); }
+  .hh-time-badge .h {
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 16px;
+    color: var(--lime);
+    font-weight: 700;
+  }
+  .hh-time-badge .left {
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 8px;
+    color: var(--ink-faint);
+    text-transform: uppercase;
+    letter-spacing: 0.1em;
+    margin-top: 2px;
+  }
+  .hh-info { flex: 1; min-width: 0; }
+  .hh-info-name { font-size: 16px; font-weight: 500; margin-bottom: 3px; }
+  .hh-info-deal { font-family: 'JetBrains Mono', monospace; font-size: 11px; color: var(--ink-dim); }
+  .hh-info-deal strong { color: var(--lime); font-weight: 600; }
+
+  /* === EVENTS === */
+  .events-list { padding: 0 24px; display: flex; flex-direction: column; gap: 14px; }
+  .event-card {
+    background: rgba(255,255,255,0.03);
+    border: 1px solid var(--line);
+    border-radius: 18px;
+    padding: 18px;
+    cursor: pointer;
+    position: relative;
+    overflow: hidden;
+    transition: all 0.2s ease;
+  }
+  .event-card:hover { border-color: var(--line-strong); }
+  .event-card-side {
+    position: absolute;
+    top: 0; bottom: 0; left: 0;
+    width: 4px;
+  }
+  .event-card.live .event-card-side { background: var(--hot); }
+  .event-card.tonight .event-card-side { background: var(--gold); }
+  .event-card.upcoming .event-card-side { background: var(--cool); }
+
+  .event-card-h {
+    display: flex; justify-content: space-between; align-items: center;
+    margin-bottom: 10px;
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 9px;
+    text-transform: uppercase;
+    letter-spacing: 0.1em;
+  }
+  .event-card-h .when { color: var(--ink-dim); }
+  .event-card-h .live-tag { color: var(--hot); display: flex; align-items: center; gap: 5px; }
+  .event-card-h .tonight-tag { color: var(--gold); }
+  .event-card-h .upcoming-tag { color: var(--cool); }
+
+  .event-card-title {
+    font-size: 22px;
+    font-weight: 400;
+    font-style: italic;
+    line-height: 1.1;
+    margin-bottom: 6px;
+    letter-spacing: -0.01em;
+  }
+  .event-card-venue {
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 11px;
+    color: var(--ink-dim);
+    margin-bottom: 12px;
+  }
+  .event-card-tags { display: flex; gap: 6px; flex-wrap: wrap; }
+
+  /* === PROFILE === */
+  .profile-hero {
+    padding: 30px 24px 20px;
+    text-align: center;
+  }
+  .avatar {
+    width: 90px; height: 90px;
+    border-radius: 50%;
+    margin: 0 auto 14px;
+    background: linear-gradient(135deg, var(--hot), var(--hot-2));
+    display: flex; align-items: center; justify-content: center;
+    font-family: 'Fraunces', serif;
+    font-size: 36px;
+    font-weight: 600;
+    color: white;
+    font-style: italic;
+    border: 2px solid var(--line);
+    position: relative;
+  }
+  .avatar-badge {
+    position: absolute;
+    bottom: -4px; right: -4px;
+    width: 28px; height: 28px;
+    background: var(--gold);
+    border-radius: 50%;
+    border: 3px solid var(--bg);
+    display: flex; align-items: center; justify-content: center;
+    font-size: 14px;
+  }
+  .profile-name {
+    font-size: 28px;
+    font-weight: 400;
+    font-style: italic;
+    letter-spacing: -0.01em;
+    margin-bottom: 4px;
+  }
+  .profile-handle {
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 11px;
+    color: var(--ink-faint);
+    text-transform: uppercase;
+    letter-spacing: 0.1em;
+  }
+
+  .points-card {
+    margin: 24px;
+    padding: 22px;
+    background: linear-gradient(135deg, rgba(255, 200, 87, 0.12), rgba(255, 61, 110, 0.06));
+    border: 1px solid rgba(255, 200, 87, 0.25);
+    border-radius: 22px;
+    position: relative;
+    overflow: hidden;
+  }
+  .points-card::before {
+    content: '';
+    position: absolute;
+    top: -40px; right: -40px;
+    width: 120px; height: 120px;
+    background: radial-gradient(circle, rgba(255, 200, 87, 0.15), transparent);
+    border-radius: 50%;
+  }
+  .points-label {
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 10px;
+    text-transform: uppercase;
+    letter-spacing: 0.12em;
+    color: var(--gold);
+    margin-bottom: 6px;
+  }
+  .points-value {
+    font-size: 48px;
+    font-weight: 300;
+    font-style: italic;
+    letter-spacing: -0.02em;
+    line-height: 1;
+    margin-bottom: 10px;
+  }
+  .points-value sup {
+    font-size: 14px;
+    color: var(--ink-dim);
+    font-style: normal;
+    margin-left: 4px;
+    vertical-align: super;
+  }
+  .points-progress {
+    height: 4px;
+    background: rgba(245, 233, 211, 0.1);
+    border-radius: 2px;
+    overflow: hidden;
+    margin-bottom: 6px;
+  }
+  .points-progress i {
+    display: block;
+    height: 100%;
+    width: 68%;
+    background: linear-gradient(90deg, var(--gold), var(--hot-2));
+    border-radius: 2px;
+  }
+  .points-next {
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 10px;
+    color: var(--ink-dim);
+  }
+
+  .stats-row {
+    display: grid;
+    grid-template-columns: 1fr 1fr 1fr;
+    gap: 0;
+    margin: 0 24px 24px;
+    padding: 18px 0;
+    border-top: 1px solid var(--line);
+    border-bottom: 1px solid var(--line);
+  }
+  .stat {
+    text-align: center;
+    border-right: 1px solid var(--line);
+  }
+  .stat:last-child { border-right: none; }
+  .stat-value {
+    font-size: 24px;
+    font-weight: 500;
+    font-style: italic;
+  }
+  .stat-label {
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 9px;
+    color: var(--ink-faint);
+    text-transform: uppercase;
+    letter-spacing: 0.1em;
+    margin-top: 2px;
+  }
+
+  .rewards-grid {
+    padding: 0 24px;
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 12px;
+  }
+  .reward {
+    background: rgba(255,255,255,0.03);
+    border: 1px solid var(--line);
+    border-radius: 16px;
+    padding: 16px 14px;
+    cursor: pointer;
+    transition: all 0.2s ease;
+    position: relative;
+  }
+  .reward:hover { border-color: var(--line-strong); }
+  .reward.locked { opacity: 0.5; }
+  .reward-icon {
+    font-size: 26px;
+    margin-bottom: 8px;
+    font-style: italic;
+    font-family: 'Fraunces', serif;
+    color: var(--gold);
+  }
+  .reward-name { font-size: 13px; font-weight: 500; margin-bottom: 4px; }
+  .reward-cost {
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 10px;
+    color: var(--gold);
+  }
+  .reward.locked .reward-cost { color: var(--ink-faint); }
+
+  .menu-list { padding: 8px 24px 0; }
+  .menu-item {
+    display: flex; align-items: center; justify-content: space-between;
+    padding: 16px 0;
+    border-bottom: 1px solid var(--line);
+    cursor: pointer;
+  }
+  .menu-item:last-child { border-bottom: none; }
+  .menu-item-label { font-size: 15px; }
+  .menu-item-arrow { color: var(--ink-faint); font-family: 'JetBrains Mono', monospace; font-size: 16px; }
+
+  /* === CHECK-IN MODAL === */
+  .modal-overlay {
+    position: absolute; inset: 0;
+    background: rgba(0,0,0,0.7);
+    backdrop-filter: blur(10px);
+    display: flex;
+    align-items: flex-end;
+    justify-content: center;
+    z-index: 200;
+    opacity: 0;
+    pointer-events: none;
+    transition: opacity 0.25s ease;
+  }
+  .modal-overlay.active { opacity: 1; pointer-events: auto; }
+  .modal {
+    width: 100%;
+    max-height: 85%;
+    background: var(--bg-2);
+    border-radius: 28px 28px 0 0;
+    border-top: 1px solid var(--line);
+    padding: 24px;
+    overflow-y: auto;
+    transform: translateY(100%);
+    transition: transform 0.3s cubic-bezier(0.16, 1, 0.3, 1);
+  }
+  .modal-overlay.active .modal { transform: translateY(0); }
+  .modal-handle {
+    width: 36px; height: 4px;
+    background: var(--line-strong);
+    border-radius: 2px;
+    margin: -8px auto 18px;
+  }
+  .modal-h {
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 10px;
+    color: var(--ink-faint);
+    text-transform: uppercase;
+    letter-spacing: 0.12em;
+    margin-bottom: 6px;
+  }
+  .modal-title {
+    font-size: 26px;
+    font-weight: 400;
+    font-style: italic;
+    letter-spacing: -0.01em;
+    margin-bottom: 20px;
+  }
+
+  .checkin-q {
+    margin-bottom: 22px;
+  }
+  .checkin-q-label {
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 10px;
+    color: var(--ink-dim);
+    text-transform: uppercase;
+    letter-spacing: 0.1em;
+    margin-bottom: 10px;
+  }
+  .checkin-options { display: flex; gap: 8px; flex-wrap: wrap; }
+  .opt {
+    flex: 1;
+    min-width: 80px;
+    padding: 12px;
+    background: rgba(255,255,255,0.03);
+    border: 1px solid var(--line);
+    border-radius: 12px;
+    color: var(--ink-dim);
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 11px;
+    cursor: pointer;
+    text-transform: uppercase;
+    letter-spacing: 0.05em;
+    transition: all 0.15s;
+    text-align: center;
+  }
+  .opt.selected {
+    background: var(--ink);
+    color: var(--bg);
+    border-color: var(--ink);
+  }
+
+  .price-input {
+    display: flex; align-items: center; gap: 10px;
+    padding: 14px;
+    background: rgba(255,255,255,0.03);
+    border: 1px solid var(--line);
+    border-radius: 12px;
+  }
+  .price-input span {
+    font-family: 'JetBrains Mono', monospace;
+    color: var(--ink-faint);
+    font-size: 14px;
+  }
+  .price-input input {
+    flex: 1;
+    background: transparent; border: none; outline: none;
+    color: var(--ink);
+    font-family: 'Fraunces', serif;
+    font-size: 22px;
+    font-weight: 500;
+  }
+
+  .modal-cta {
+    display: block;
+    width: 100%;
+    background: var(--hot);
+    color: white;
+    border: none;
+    padding: 18px;
+    border-radius: 16px;
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 12px;
+    font-weight: 600;
+    text-transform: uppercase;
+    letter-spacing: 0.1em;
+    cursor: pointer;
+    margin-top: 8px;
+  }
+  .modal-cta:active { transform: scale(0.98); }
+
+  /* Toast */
+  .toast {
+    position: fixed;
+    top: 60px;
+    left: 50%;
+    transform: translateX(-50%) translateY(-40px);
+    background: var(--ink);
+    color: var(--bg);
+    padding: 12px 18px;
+    border-radius: 12px;
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 11px;
+    font-weight: 600;
+    text-transform: uppercase;
+    letter-spacing: 0.08em;
+    z-index: 300;
+    opacity: 0;
+    transition: all 0.25s ease;
+    pointer-events: none;
+    box-shadow: 0 10px 30px rgba(0,0,0,0.4);
+    white-space: nowrap;
+  }
+  .toast.show {
+    opacity: 1;
+    transform: translateX(-50%) translateY(0);
+  }
+  .toast.points {
+    background: var(--gold);
+    color: var(--bg);
+  }
+
+  /* Confetti pulse on points earned */
+  @keyframes pulseGold {
+    0%, 100% { box-shadow: 0 0 0 0 rgba(255, 200, 87, 0); }
+    50% { box-shadow: 0 0 0 16px rgba(255, 200, 87, 0); }
+  }
+
+  /* Onboarding / Auth screens */
+  .auth-screen {
+    position: absolute; inset: 0;
+    background: var(--bg);
+    z-index: 500;
+    display: flex; flex-direction: column;
+    padding: 60px 32px 40px;
+    transition: opacity 0.4s ease, transform 0.4s ease;
+    overflow: hidden;
+  }
+  .auth-screen.hidden { opacity: 0; pointer-events: none; transform: scale(0.98); }
+
+  /* Decorative orbs on landing */
+  .auth-orb {
+    position: absolute;
+    border-radius: 50%;
+    filter: blur(60px);
+    pointer-events: none;
+  }
+  .auth-orb-1 {
+    width: 280px; height: 280px;
+    background: var(--hot);
+    top: -80px; right: -100px;
+    opacity: 0.45;
+  }
+  .auth-orb-2 {
+    width: 240px; height: 240px;
+    background: var(--cool);
+    bottom: -60px; left: -80px;
+    opacity: 0.35;
+  }
+  .auth-orb-3 {
+    width: 180px; height: 180px;
+    background: var(--gold);
+    top: 40%; right: -40px;
+    opacity: 0.18;
+  }
+
+  .auth-inner {
+    flex: 1;
+    display: flex; flex-direction: column;
+    justify-content: space-between;
+    position: relative;
+    z-index: 2;
+  }
+
+  .brand-mark {
+    display: inline-flex; align-items: center; gap: 8px;
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 10px;
+    color: var(--ink-dim);
+    text-transform: uppercase;
+    letter-spacing: 0.2em;
+    margin-bottom: 8px;
+  }
+  .brand-mark::before {
+    content: ''; width: 8px; height: 8px;
+    background: var(--hot);
+    border-radius: 50%;
+    box-shadow: 0 0 12px var(--hot);
+  }
+
+  .auth-logo {
+    font-size: 96px;
+    font-weight: 300;
+    font-style: italic;
+    letter-spacing: -0.04em;
+    line-height: 0.9;
+    margin-bottom: 14px;
+    background: linear-gradient(135deg, #fff 0%, var(--hot-soft) 60%, var(--hot) 100%);
+    -webkit-background-clip: text;
+    background-clip: text;
+    color: transparent;
+  }
+
+  .auth-tag {
+    font-size: 18px;
+    font-weight: 300;
+    font-style: italic;
+    color: var(--ink-dim);
+    line-height: 1.4;
+    max-width: 280px;
+  }
+  .auth-tag em { color: var(--hot-soft); font-style: normal; font-weight: 500; }
+
+  .auth-features {
+    display: flex; flex-direction: column;
+    gap: 14px;
+    margin: 32px 0;
+  }
+  .auth-feature {
+    display: flex; align-items: center; gap: 12px;
+    font-size: 14px;
+    color: var(--ink-dim);
+  }
+  .auth-feature-icon {
+    width: 32px; height: 32px;
+    border-radius: 10px;
+    background: rgba(255, 92, 156, 0.15);
+    border: 1px solid rgba(255, 92, 156, 0.3);
+    display: flex; align-items: center; justify-content: center;
+    flex-shrink: 0;
+    color: var(--hot);
+  }
+  .auth-feature-icon svg { width: 16px; height: 16px; stroke: currentColor; fill: none; stroke-width: 1.8; }
+
+  .auth-buttons { display: flex; flex-direction: column; gap: 10px; }
+  .auth-btn {
+    display: block; width: 100%;
+    padding: 18px;
+    border-radius: 16px;
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 12px;
+    font-weight: 600;
+    text-transform: uppercase;
+    letter-spacing: 0.12em;
+    cursor: pointer;
+    border: none;
+    transition: transform 0.1s;
+  }
+  .auth-btn:active { transform: scale(0.98); }
+  .auth-btn-primary {
+    background: var(--hot);
+    color: white;
+    box-shadow: 0 8px 24px -4px rgba(255, 92, 156, 0.5);
+  }
+  .auth-btn-secondary {
+    background: transparent;
+    color: var(--ink);
+    border: 1px solid var(--line-strong);
+  }
+  .auth-btn-secondary:hover { background: rgba(253, 242, 248, 0.04); }
+
+  /* Login / Signup forms */
+  .auth-back {
+    position: absolute;
+    top: 56px; left: 24px;
+    width: 40px; height: 40px;
+    background: rgba(253, 242, 248, 0.06);
+    border: 1px solid var(--line);
+    border-radius: 12px;
+    display: flex; align-items: center; justify-content: center;
+    cursor: pointer;
+    color: var(--ink);
+    z-index: 10;
+  }
+  .auth-back svg { width: 16px; height: 16px; stroke: currentColor; fill: none; stroke-width: 2; }
+
+  .auth-form {
+    flex: 1;
+    display: flex; flex-direction: column;
+    padding-top: 60px;
+  }
+  .auth-form-h {
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 10px;
+    color: var(--hot);
+    text-transform: uppercase;
+    letter-spacing: 0.15em;
+    margin-bottom: 8px;
+  }
+  .auth-form-title {
+    font-size: 38px;
+    font-weight: 300;
+    font-style: italic;
+    line-height: 1;
+    letter-spacing: -0.02em;
+    margin-bottom: 12px;
+  }
+  .auth-form-title em { font-style: normal; color: var(--hot); font-weight: 500; }
+  .auth-form-sub {
+    font-size: 15px;
+    color: var(--ink-dim);
+    margin-bottom: 32px;
+    line-height: 1.5;
+  }
+
+  .auth-field { margin-bottom: 16px; }
+  .auth-field label {
+    display: block;
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 10px;
+    color: var(--ink-dim);
+    text-transform: uppercase;
+    letter-spacing: 0.1em;
+    margin-bottom: 8px;
+  }
+  .auth-field input {
+    width: 100%;
+    padding: 16px;
+    background: rgba(253, 242, 248, 0.04);
+    border: 1px solid var(--line);
+    border-radius: 14px;
+    color: var(--ink);
+    font-family: 'Fraunces', serif;
+    font-size: 16px;
+    outline: none;
+    transition: all 0.2s;
+  }
+  .auth-field input:focus {
+    border-color: var(--hot);
+    background: rgba(255, 92, 156, 0.06);
+  }
+  .auth-field input::placeholder { color: var(--ink-faint); }
+
+  .auth-divider {
+    display: flex; align-items: center; gap: 12px;
+    margin: 24px 0;
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 9px;
+    color: var(--ink-faint);
+    text-transform: uppercase;
+    letter-spacing: 0.15em;
+  }
+  .auth-divider::before, .auth-divider::after {
+    content: '';
+    flex: 1;
+    height: 1px;
+    background: var(--line);
+  }
+
+  .auth-social {
+    display: flex; gap: 10px;
+    margin-bottom: 18px;
+  }
+  .auth-social-btn {
+    flex: 1;
+    padding: 14px;
+    background: rgba(253, 242, 248, 0.04);
+    border: 1px solid var(--line);
+    border-radius: 14px;
+    color: var(--ink);
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 11px;
+    font-weight: 500;
+    cursor: pointer;
+    display: flex; align-items: center; justify-content: center; gap: 8px;
+  }
+  .auth-social-btn:hover { background: rgba(253, 242, 248, 0.08); }
+
+  .auth-footer-link {
+    text-align: center;
+    margin-top: 18px;
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 11px;
+    color: var(--ink-dim);
+  }
+  .auth-footer-link a {
+    color: var(--hot);
+    text-decoration: none;
+    cursor: pointer;
+    border-bottom: 1px solid var(--hot);
+  }
+
+</style>
+</head>
+<body>
+
+<div class="phone">
+
+  <!-- ============ LANDING ============ -->
+  <div class="auth-screen" id="auth-landing">
+    <div class="auth-orb auth-orb-1"></div>
+    <div class="auth-orb auth-orb-2"></div>
+    <div class="auth-orb auth-orb-3"></div>
+
+    <div class="auth-inner">
+      <div>
+        <div class="brand-mark">Reykjavík · 22:41</div>
+        <div class="auth-logo">díon</div>
+        <div class="auth-tag">Finndu réttu <em>stemminguna</em> — happy hour, viðburði og rauntíma vibe.</div>
+
+        <div class="auth-features">
+          <div class="auth-feature">
+            <div class="auth-feature-icon">
+              <svg viewBox="0 0 24 24"><circle cx="11" cy="11" r="7"/><path d="M21 21l-4.35-4.35"/></svg>
+            </div>
+            Sjáðu hvar mesta crowdið er núna
+          </div>
+          <div class="auth-feature">
+            <div class="auth-feature-icon">
+              <svg viewBox="0 0 24 24"><path d="M12 2v4m0 12v4M4.93 4.93l2.83 2.83m8.48 8.48l2.83 2.83M2 12h4m12 0h4M4.93 19.07l2.83-2.83m8.48-8.48l2.83-2.83"/></svg>
+            </div>
+            Allar happy hour á einum stað
+          </div>
+          <div class="auth-feature">
+            <div class="auth-feature-icon">
+              <svg viewBox="0 0 24 24"><path d="M12 2l3.09 6.26L22 9.27l-5 4.87 1.18 6.88L12 17.77l-6.18 3.25L7 14.14 2 9.27l6.91-1.01L12 2z"/></svg>
+            </div>
+            Safnaðu stigum — fáðu fría drykki
+          </div>
+        </div>
+      </div>
+
+      <div class="auth-buttons">
+        <button class="auth-btn auth-btn-primary" onclick="showAuth('signup')">Stofna aðgang</button>
+        <button class="auth-btn auth-btn-secondary" onclick="showAuth('login')">Innskráning</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ============ LOGIN ============ -->
+  <div class="auth-screen hidden" id="auth-login">
+    <div class="auth-orb auth-orb-1" style="opacity: 0.2;"></div>
+    <div class="auth-back" onclick="showAuth('landing')">
+      <svg viewBox="0 0 24 24"><path d="M19 12H5M12 19l-7-7 7-7"/></svg>
+    </div>
+
+    <div class="auth-form">
+      <div class="auth-form-h">— Velkomin/n aftur —</div>
+      <div class="auth-form-title">skráðu þig <em>inn</em></div>
+      <div class="auth-form-sub">Haltu áfram með stigin þín og uppáhaldsstaðina.</div>
+
+      <div class="auth-field">
+        <label>Netfang eða notendanafn</label>
+        <input type="text" placeholder="anna@dion.is" value="anna@dion.is">
+      </div>
+
+      <div class="auth-field">
+        <label>Lykilorð</label>
+        <input type="password" placeholder="••••••••" value="password">
+      </div>
+
+      <button class="auth-btn auth-btn-primary" onclick="enterApp()" style="margin-top: 12px;">Innskrá</button>
+
+      <div class="auth-divider">eða</div>
+
+      <div class="auth-social">
+        <button class="auth-social-btn" onclick="enterApp()">
+          <svg width="14" height="14" viewBox="0 0 24 24" fill="currentColor"><path d="M22.56 12.25c0-.78-.07-1.53-.2-2.25H12v4.26h5.92c-.26 1.37-1.04 2.53-2.21 3.31v2.77h3.57c2.08-1.92 3.28-4.74 3.28-8.09z"/><path d="M12 23c2.97 0 5.46-.98 7.28-2.66l-3.57-2.77c-.98.66-2.23 1.06-3.71 1.06-2.86 0-5.29-1.93-6.16-4.53H2.18v2.84C3.99 20.53 7.7 23 12 23z"/><path d="M5.84 14.09c-.22-.66-.35-1.36-.35-2.09s.13-1.43.35-2.09V7.07H2.18C1.43 8.55 1 10.22 1 12s.43 3.45 1.18 4.93l2.85-2.22.81-.62z"/><path d="M12 5.38c1.62 0 3.06.56 4.21 1.64l3.15-3.15C17.45 2.09 14.97 1 12 1 7.7 1 3.99 3.47 2.18 7.07l3.66 2.84c.87-2.6 3.3-4.53 6.16-4.53z"/></svg>
+          Google
+        </button>
+        <button class="auth-social-btn" onclick="enterApp()">
+          <svg width="14" height="14" viewBox="0 0 24 24" fill="currentColor"><path d="M17.05 20.28c-.98.95-2.05.8-3.08.35-1.09-.46-2.09-.48-3.24 0-1.44.62-2.2.44-3.06-.35C2.79 15.25 3.51 7.59 9.05 7.31c1.35.07 2.29.74 3.08.8 1.18-.24 2.31-.93 3.57-.84 1.51.12 2.65.72 3.4 1.8-3.12 1.87-2.38 5.98.48 7.13-.57 1.5-1.31 2.99-2.54 4.09zM12 7.25c-.15-2.23 1.66-4.07 3.74-4.25.29 2.58-2.34 4.5-3.74 4.25z"/></svg>
+          Apple
+        </button>
+      </div>
+
+      <div class="auth-footer-link">
+        Ekki með aðgang? <a onclick="showAuth('signup')">Stofnaðu hann</a>
+      </div>
+    </div>
+  </div>
+
+  <!-- ============ SIGNUP ============ -->
+  <div class="auth-screen hidden" id="auth-signup">
+    <div class="auth-orb auth-orb-1" style="opacity: 0.2;"></div>
+    <div class="auth-back" onclick="showAuth('landing')">
+      <svg viewBox="0 0 24 24"><path d="M19 12H5M12 19l-7-7 7-7"/></svg>
+    </div>
+
+    <div class="auth-form">
+      <div class="auth-form-h">— Byrjaðu núna —</div>
+      <div class="auth-form-title">stofna <em>aðgang</em></div>
+      <div class="auth-form-sub">+100 stig í velkomstgjöf þegar þú skráir þig.</div>
+
+      <div class="auth-field">
+        <label>Nafn</label>
+        <input type="text" placeholder="Anna Magnúsdóttir" value="Anna Magnúsdóttir">
+      </div>
+
+      <div class="auth-field">
+        <label>Netfang</label>
+        <input type="email" placeholder="anna@dæmi.is">
+      </div>
+
+      <div class="auth-field">
+        <label>Lykilorð</label>
+        <input type="password" placeholder="Veldu sterkt lykilorð">
+      </div>
+
+      <button class="auth-btn auth-btn-primary" onclick="enterApp()" style="margin-top: 12px;">Stofna aðgang</button>
+
+      <div class="auth-divider">eða með</div>
+
+      <div class="auth-social">
+        <button class="auth-social-btn" onclick="enterApp()">
+          <svg width="14" height="14" viewBox="0 0 24 24" fill="currentColor"><path d="M22.56 12.25c0-.78-.07-1.53-.2-2.25H12v4.26h5.92c-.26 1.37-1.04 2.53-2.21 3.31v2.77h3.57c2.08-1.92 3.28-4.74 3.28-8.09z"/><path d="M12 23c2.97 0 5.46-.98 7.28-2.66l-3.57-2.77c-.98.66-2.23 1.06-3.71 1.06-2.86 0-5.29-1.93-6.16-4.53H2.18v2.84C3.99 20.53 7.7 23 12 23z"/><path d="M5.84 14.09c-.22-.66-.35-1.36-.35-2.09s.13-1.43.35-2.09V7.07H2.18C1.43 8.55 1 10.22 1 12s.43 3.45 1.18 4.93l2.85-2.22.81-.62z"/><path d="M12 5.38c1.62 0 3.06.56 4.21 1.64l3.15-3.15C17.45 2.09 14.97 1 12 1 7.7 1 3.99 3.47 2.18 7.07l3.66 2.84c.87-2.6 3.3-4.53 6.16-4.53z"/></svg>
+          Google
+        </button>
+        <button class="auth-social-btn" onclick="enterApp()">
+          <svg width="14" height="14" viewBox="0 0 24 24" fill="currentColor"><path d="M17.05 20.28c-.98.95-2.05.8-3.08.35-1.09-.46-2.09-.48-3.24 0-1.44.62-2.2.44-3.06-.35C2.79 15.25 3.51 7.59 9.05 7.31c1.35.07 2.29.74 3.08.8 1.18-.24 2.31-.93 3.57-.84 1.51.12 2.65.72 3.4 1.8-3.12 1.87-2.38 5.98.48 7.13-.57 1.5-1.31 2.99-2.54 4.09zM12 7.25c-.15-2.23 1.66-4.07 3.74-4.25.29 2.58-2.34 4.5-3.74 4.25z"/></svg>
+          Apple
+        </button>
+      </div>
+
+      <div class="auth-footer-link">
+        Ertu með aðgang? <a onclick="showAuth('login')">Skráðu þig inn</a>
+      </div>
+    </div>
+  </div>
+
+  <!-- Status bar -->
+  <div class="status-bar">
+    <span id="time">22:41</span>
+    <div class="icons">
+      <span class="signal"><i></i><i></i><i></i><i></i></span>
+      <span style="font-size: 11px; margin-left: 4px;">5G</span>
+      <span class="battery" style="margin-left: 6px;"><i></i></span>
+    </div>
+  </div>
+
+  <!-- Toast -->
+  <div class="toast" id="toast">Skráning skráð</div>
+
+  <div class="screens">
+
+    <!-- ============ HOME / FEED ============ -->
+    <div class="screen active" id="screen-home">
+      <div class="hdr">
+        <div>
+          <div class="hdr-greeting">Föstudagur · 22:41</div>
+          <div class="hdr-title">gott <em>kvöld</em></div>
+        </div>
+        <button class="points-pill" onclick="navigateTo('profile')">
+          <svg viewBox="0 0 24 24" fill="currentColor"><path d="M12 2l3.09 6.26L22 9.27l-5 4.87 1.18 6.88L12 17.77l-6.18 3.25L7 14.14 2 9.27l6.91-1.01L12 2z"/></svg>
+          <span id="points-display">1,247</span>
+        </button>
+      </div>
+
+      <div class="live-banner" onclick="navigateTo('map')">
+        <div class="pulse"></div>
+        <div class="live-banner-text">
+          <strong>Mest að gera núna</strong>
+          <em>Laugavegur · 14 staðir í gangi</em>
+        </div>
+      </div>
+
+      <div class="filters">
+        <button class="chip active" onclick="filterFeed(this, 'all')">Allt</button>
+        <button class="chip" onclick="filterFeed(this, 'hh')">Happy hour</button>
+        <button class="chip" onclick="filterFeed(this, 'live')">Live tónlist</button>
+        <button class="chip" onclick="filterFeed(this, 'quiz')">Pub quiz</button>
+        <button class="chip" onclick="filterFeed(this, 'dans')">Dans</button>
+        <button class="chip" onclick="filterFeed(this, 'spjall')">Spjall</button>
+      </div>
+
+      <div class="section-h">
+        <h2>Heitt núna</h2>
+        <span class="meta">Rauntími</span>
+      </div>
+
+      <div class="feed" id="feed-list">
+        <!-- Cards injected by JS -->
+      </div>
+
+      <div class="section-h">
+        <h2>Happy hour að klárast</h2>
+        <span class="meta">Skoða allt →</span>
+      </div>
+
+      <div class="feed">
+        <div class="venue-card" onclick="openVenue('lemmy')">
+          <div class="last-update">3m síðan</div>
+          <div class="venue-card-top">
+            <div>
+              <div class="venue-name">Lemmy Bar</div>
+              <div class="venue-meta">Hverfisgata · 4 mín ganga</div>
+            </div>
+            <div class="crowd">
+              <div class="crowd-bars medium"><i></i><i></i><i></i><i></i></div>
+              <div class="crowd-label">Fínt</div>
+            </div>
+          </div>
+          <div class="vibe-tags">
+            <span class="vibe cool">Spjall</span>
+            <span class="vibe gold">Eftirvinna</span>
+          </div>
+          <div class="happyhour-row">
+            <div class="hh-price"><s>1.500 kr</s>900 kr</div>
+            <div class="hh-time ending">Endar 23:00</div>
+          </div>
+        </div>
+      </div>
+
+    </div>
+
+    <!-- ============ MAP ============ -->
+    <div class="screen" id="screen-map">
+      <div class="map-wrap">
+
+        <div class="map-canvas">
+          <svg viewBox="0 0 420 800" preserveAspectRatio="xMidYMid slice">
+            <defs>
+              <pattern id="streets" patternUnits="userSpaceOnUse" width="60" height="60">
+                <path d="M0 0L60 60M60 0L0 60" stroke="rgba(245,233,211,0.04)" stroke-width="0.5"/>
+              </pattern>
+            </defs>
+            <rect width="420" height="800" fill="url(#streets)"/>
+            <!-- Tjörnin -->
+            <path d="M120 480 Q150 460 200 470 Q260 480 280 510 Q290 550 250 570 Q190 580 140 555 Q105 530 120 480Z" fill="rgba(109, 217, 255, 0.08)" stroke="rgba(109, 217, 255, 0.2)" stroke-width="1"/>
+            <text x="200" y="525" fill="rgba(109,217,255,0.4)" font-family="JetBrains Mono" font-size="9" text-anchor="middle" letter-spacing="2">TJÖRNIN</text>
+            <!-- Streets -->
+            <path d="M0 360 Q150 340 280 350 T420 360" stroke="rgba(245,233,211,0.12)" stroke-width="14" fill="none"/>
+            <path d="M0 380 Q150 360 280 370 T420 380" stroke="rgba(245,233,211,0.06)" stroke-width="1" fill="none"/>
+            <text x="60" y="345" fill="rgba(245,233,211,0.3)" font-family="JetBrains Mono" font-size="8" letter-spacing="2">LAUGAVEGUR</text>
+
+            <path d="M0 240 L420 280" stroke="rgba(245,233,211,0.10)" stroke-width="10" fill="none"/>
+            <text x="60" y="245" fill="rgba(245,233,211,0.25)" font-family="JetBrains Mono" font-size="8" letter-spacing="2">HVERFISGATA</text>
+
+            <path d="M210 0 L210 800" stroke="rgba(245,233,211,0.08)" stroke-width="8" fill="none"/>
+            <path d="M310 0 L290 800" stroke="rgba(245,233,211,0.06)" stroke-width="6" fill="none"/>
+            <path d="M120 0 L100 800" stroke="rgba(245,233,211,0.06)" stroke-width="6" fill="none"/>
+
+            <!-- Harbour -->
+            <path d="M0 80 L420 60 L420 0 L0 0Z" fill="rgba(109, 217, 255, 0.06)"/>
+            <text x="210" y="40" fill="rgba(109,217,255,0.3)" font-family="JetBrains Mono" font-size="9" text-anchor="middle" letter-spacing="3">HÖFNIN</text>
+          </svg>
+        </div>
+
+        <!-- Heat blobs -->
+        <div class="heat-blob" style="top: 320px; left: 180px; width: 120px; height: 120px; background: var(--hot);"></div>
+        <div class="heat-blob" style="top: 360px; left: 280px; width: 80px; height: 80px; background: var(--hot-2);"></div>
+        <div class="heat-blob" style="top: 240px; left: 100px; width: 60px; height: 60px; background: var(--cool);"></div>
+        <div class="heat-blob" style="top: 420px; left: 320px; width: 70px; height: 70px; background: var(--lime);"></div>
+
+        <!-- Search bar -->
+        <div class="map-search">
+          <svg viewBox="0 0 24 24"><circle cx="11" cy="11" r="7"/><path d="M21 21l-4.35-4.35"/></svg>
+          <input placeholder="Leita að bar, tónlist, vibe…">
+        </div>
+
+        <!-- Pins -->
+        <div class="pin hot" style="top: 380px; left: 220px;" onclick="openVenue('kaldi')">
+          <div class="pin-dot"></div>
+          <div class="pin-label">Kaldi · pakkað</div>
+        </div>
+        <div class="pin hot" style="top: 350px; left: 160px;" onclick="openVenue('petersen')">
+          <div class="pin-dot"></div>
+          <div class="pin-label">Petersen · live</div>
+        </div>
+        <div class="pin gold" style="top: 410px; left: 280px;" onclick="openVenue('rok')">
+          <div class="pin-dot"></div>
+          <div class="pin-label">Röð úti · Rök</div>
+        </div>
+        <div class="pin lime" style="top: 280px; left: 130px;" onclick="openVenue('lemmy')">
+          <div class="pin-dot"></div>
+          <div class="pin-label">Lemmy · h.h.</div>
+        </div>
+        <div class="pin cool" style="top: 250px; left: 290px;" onclick="openVenue('hurra')">
+          <div class="pin-dot"></div>
+          <div class="pin-label">Húrra · pub quiz</div>
+        </div>
+        <div class="pin lime" style="top: 480px; left: 340px;" onclick="openVenue('skuli')">
+          <div class="pin-dot"></div>
+          <div class="pin-label">Skúli · jazz</div>
+        </div>
+        <div class="pin hot" style="top: 320px; left: 60px;" onclick="openVenue('paloma')">
+          <div class="pin-dot"></div>
+          <div class="pin-label">Paloma · dans</div>
+        </div>
+
+        <!-- Legend -->
+        <div class="map-legend">
+          <div class="legend-title">— Stemming —</div>
+          <div class="legend-row"><i style="background: var(--hot);"></i>Pakkað</div>
+          <div class="legend-row"><i style="background: var(--lime);"></i>Fínt</div>
+          <div class="legend-row"><i style="background: var(--cool);"></i>Rólegt</div>
+          <div class="legend-row"><i style="background: var(--gold);"></i>Sérstakt</div>
+        </div>
+
+        <!-- Toggle -->
+        <div class="map-toggle">
+          <div class="map-btn active" onclick="toggleMapBtn(this)" title="Heatmap">
+            <svg viewBox="0 0 24 24"><path d="M12 2c-3 4-6 7-6 11a6 6 0 0 0 12 0c0-4-3-7-6-11z"/></svg>
+          </div>
+          <div class="map-btn" onclick="toggleMapBtn(this)" title="Listi">
+            <svg viewBox="0 0 24 24"><line x1="8" y1="6" x2="21" y2="6"/><line x1="8" y1="12" x2="21" y2="12"/><line x1="8" y1="18" x2="21" y2="18"/><circle cx="3" cy="6" r="1"/><circle cx="3" cy="12" r="1"/><circle cx="3" cy="18" r="1"/></svg>
+          </div>
+          <div class="map-btn" onclick="navigateTo('home'); showToast('Stilltir á feed'); " title="Mín staðsetning">
+            <svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="3" fill="currentColor"/></svg>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- ============ HAPPY HOUR ============ -->
+    <div class="screen" id="screen-hh">
+      <div class="hdr">
+        <div>
+          <div class="hdr-greeting">Núna í gangi</div>
+          <div class="hdr-title">happy <em>hour</em></div>
+        </div>
+        <button class="points-pill" onclick="navigateTo('profile')">
+          <svg viewBox="0 0 24 24" fill="currentColor"><path d="M12 2l3.09 6.26L22 9.27l-5 4.87 1.18 6.88L12 17.77l-6.18 3.25L7 14.14 2 9.27l6.91-1.01L12 2z"/></svg>
+          <span class="pts-mirror">1,247</span>
+        </button>
+      </div>
+
+      <div class="filters">
+        <button class="chip active">Í gangi núna</button>
+        <button class="chip">Endar fljótlega</button>
+        <button class="chip">Næst</button>
+        <button class="chip">Ódýrast</button>
+      </div>
+
+      <div class="hh-list">
+
+        <div class="hh-card" onclick="openVenue('kaldi')">
+          <div class="hh-time-badge ending">
+            <div class="h">19m</div>
+            <div class="left">eftir</div>
+          </div>
+          <div class="hh-info">
+            <div class="hh-info-name">Kaldi Bar</div>
+            <div class="hh-info-deal"><strong>750 kr</strong> bjór · til 23:00</div>
+          </div>
+        </div>
+
+        <div class="hh-card" onclick="openVenue('lemmy')">
+          <div class="hh-time-badge ending">
+            <div class="h">19m</div>
+            <div class="left">eftir</div>
+          </div>
+          <div class="hh-info">
+            <div class="hh-info-name">Lemmy Bar</div>
+            <div class="hh-info-deal"><strong>900 kr</strong> bjór · 1.500 kr cocktail</div>
+          </div>
+        </div>
+
+        <div class="hh-card" onclick="openVenue('petersen')">
+          <div class="hh-time-badge">
+            <div class="h">79m</div>
+            <div class="left">eftir</div>
+          </div>
+          <div class="hh-info">
+            <div class="hh-info-name">Petersen Svítan</div>
+            <div class="hh-info-deal"><strong>1.200 kr</strong> hússdrykkur · til 24:00</div>
+          </div>
+        </div>
+
+        <div class="hh-card" onclick="openVenue('hurra')">
+          <div class="hh-time-badge">
+            <div class="h">2:19</div>
+            <div class="left">eftir</div>
+          </div>
+          <div class="hh-info">
+            <div class="hh-info-name">Húrra</div>
+            <div class="hh-info-deal"><strong>800 kr</strong> bjór · til 01:00</div>
+          </div>
+        </div>
+
+        <div class="hh-card" onclick="openVenue('rok')">
+          <div class="hh-time-badge">
+            <div class="h">79m</div>
+            <div class="left">eftir</div>
+          </div>
+          <div class="hh-info">
+            <div class="hh-info-name">Rök</div>
+            <div class="hh-info-deal"><strong>1.000 kr</strong> rauðvínsglas</div>
+          </div>
+        </div>
+
+        <div class="hh-card" onclick="openVenue('skuli')">
+          <div class="hh-time-badge">
+            <div class="h">79m</div>
+            <div class="left">eftir</div>
+          </div>
+          <div class="hh-info">
+            <div class="hh-info-name">Skúli Craft Bar</div>
+            <div class="hh-info-deal"><strong>950 kr</strong> craft bjór</div>
+          </div>
+        </div>
+
+      </div>
+    </div>
+
+    <!-- ============ EVENTS ============ -->
+    <div class="screen" id="screen-events">
+      <div class="hdr">
+        <div>
+          <div class="hdr-greeting">Í kvöld og næstu daga</div>
+          <div class="hdr-title">við<em>burðir</em></div>
+        </div>
+        <button class="points-pill" onclick="navigateTo('profile')">
+          <svg viewBox="0 0 24 24" fill="currentColor"><path d="M12 2l3.09 6.26L22 9.27l-5 4.87 1.18 6.88L12 17.77l-6.18 3.25L7 14.14 2 9.27l6.91-1.01L12 2z"/></svg>
+          <span class="pts-mirror">1,247</span>
+        </button>
+      </div>
+
+      <div class="filters">
+        <button class="chip active">Allt</button>
+        <button class="chip">Í kvöld</button>
+        <button class="chip">Live tónlist</button>
+        <button class="chip">Pub quiz</button>
+        <button class="chip">DJ</button>
+        <button class="chip">Standup</button>
+      </div>
+
+      <div class="events-list">
+
+        <div class="event-card live" onclick="openVenue('petersen')">
+          <div class="event-card-side"></div>
+          <div class="event-card-h">
+            <span class="live-tag"><span class="pulse" style="width:6px;height:6px;"></span> Í gangi</span>
+            <span class="when">Til 02:00</span>
+          </div>
+          <div class="event-card-title">Sigga Beinteins — akústískt</div>
+          <div class="event-card-venue">@ Petersen Svítan</div>
+          <div class="event-card-tags">
+            <span class="vibe hot">Live tónlist</span>
+            <span class="vibe">Indie</span>
+          </div>
+        </div>
+
+        <div class="event-card tonight" onclick="openVenue('hurra')">
+          <div class="event-card-side"></div>
+          <div class="event-card-h">
+            <span class="tonight-tag">23:30 í kvöld</span>
+            <span class="when">eftir 49 mín</span>
+          </div>
+          <div class="event-card-title">Big Pub Quiz — Marvel-special</div>
+          <div class="event-card-venue">@ Húrra · 1.500 kr þátttaka</div>
+          <div class="event-card-tags">
+            <span class="vibe gold">Pub quiz</span>
+            <span class="vibe cool">Verðlaun</span>
+          </div>
+        </div>
+
+        <div class="event-card tonight" onclick="openVenue('paloma')">
+          <div class="event-card-side"></div>
+          <div class="event-card-h">
+            <span class="tonight-tag">00:00 í kvöld</span>
+            <span class="when">eftir 1:19</span>
+          </div>
+          <div class="event-card-title">DJ KGB — disco / house</div>
+          <div class="event-card-venue">@ Paloma · 2 hæðir</div>
+          <div class="event-card-tags">
+            <span class="vibe hot">Dans</span>
+            <span class="vibe">Disco</span>
+            <span class="vibe">House</span>
+          </div>
+        </div>
+
+        <div class="event-card upcoming" onclick="openVenue('skuli')">
+          <div class="event-card-side"></div>
+          <div class="event-card-h">
+            <span class="upcoming-tag">Á morgun · 21:00</span>
+            <span class="when">Laugardagur</span>
+          </div>
+          <div class="event-card-title">Reykjavík Jazz Quartet</div>
+          <div class="event-card-venue">@ Skúli Craft Bar</div>
+          <div class="event-card-tags">
+            <span class="vibe cool">Jazz</span>
+            <span class="vibe">Live</span>
+          </div>
+        </div>
+
+        <div class="event-card upcoming" onclick="openVenue('lemmy')">
+          <div class="event-card-side"></div>
+          <div class="event-card-h">
+            <span class="upcoming-tag">Sunnudagur · 21:00</span>
+            <span class="when">3. nóv</span>
+          </div>
+          <div class="event-card-title">Vínýl-kvöld með Sölva Blöndal</div>
+          <div class="event-card-venue">@ Lemmy Bar</div>
+          <div class="event-card-tags">
+            <span class="vibe gold">DJ</span>
+            <span class="vibe">Vínýl</span>
+          </div>
+        </div>
+
+      </div>
+    </div>
+
+    <!-- ============ PROFILE ============ -->
+    <div class="screen" id="screen-profile">
+      <div class="profile-hero">
+        <div class="avatar">
+          A
+          <div class="avatar-badge">★</div>
+        </div>
+        <div class="profile-name">Anna Magnúsdóttir</div>
+        <div class="profile-handle">@anna · gull-meðlimur</div>
+      </div>
+
+      <div class="points-card">
+        <div class="points-label">— Stigastaða —</div>
+        <div class="points-value"><span id="profile-points">1,247</span><sup>pt</sup></div>
+        <div class="points-progress"><i></i></div>
+        <div class="points-next">253 stig í Platínu · næsta verðlaun</div>
+      </div>
+
+      <div class="stats-row">
+        <div class="stat">
+          <div class="stat-value">47</div>
+          <div class="stat-label">Skráningar</div>
+        </div>
+        <div class="stat">
+          <div class="stat-value">12</div>
+          <div class="stat-label">Staðir</div>
+        </div>
+        <div class="stat">
+          <div class="stat-value">8</div>
+          <div class="stat-label">Verðlaun</div>
+        </div>
+      </div>
+
+      <div class="section-h">
+        <h2>Verðlaun</h2>
+        <span class="meta">Hagstæðast →</span>
+      </div>
+
+      <div class="rewards-grid">
+        <div class="reward" onclick="redeem('Frír bjór á Lemmy', 500)">
+          <div class="reward-icon">🍺</div>
+          <div class="reward-name">Frír bjór</div>
+          <div class="reward-cost">500 pt · Lemmy</div>
+        </div>
+        <div class="reward" onclick="redeem('20% afsláttur á Kaldi', 750)">
+          <div class="reward-icon">%</div>
+          <div class="reward-name">20% afsláttur</div>
+          <div class="reward-cost">750 pt · Kaldi</div>
+        </div>
+        <div class="reward" onclick="redeem('Frír cocktail á Petersen', 1000)">
+          <div class="reward-icon">◈</div>
+          <div class="reward-name">Frír cocktail</div>
+          <div class="reward-cost">1.000 pt · Petersen</div>
+        </div>
+        <div class="reward locked">
+          <div class="reward-icon">★</div>
+          <div class="reward-name">VIP-aðgangur</div>
+          <div class="reward-cost">2.500 pt · Paloma</div>
+        </div>
+      </div>
+
+      <div class="section-h" style="margin-top: 28px;">
+        <h2>Stillingar</h2>
+      </div>
+
+      <div class="menu-list" style="margin-bottom: 20px;">
+        <div class="menu-item" onclick="showToast('Vinir')">
+          <span class="menu-item-label">Vinir & boð</span>
+          <span class="menu-item-arrow">→</span>
+        </div>
+        <div class="menu-item" onclick="showToast('Saga')">
+          <span class="menu-item-label">Mín saga</span>
+          <span class="menu-item-arrow">→</span>
+        </div>
+        <div class="menu-item" onclick="showToast('Tilkynningar')">
+          <span class="menu-item-label">Tilkynningar</span>
+          <span class="menu-item-arrow">→</span>
+        </div>
+        <div class="menu-item" onclick="showToast('Hjálp')">
+          <span class="menu-item-label">Hjálp & hafa samband</span>
+          <span class="menu-item-arrow">→</span>
+        </div>
+      </div>
+
+    </div>
+
+    <!-- ============ VENUE DETAIL ============ -->
+    <div class="screen" id="screen-venue">
+      <div class="detail-hero" id="venue-hero">
+        <div class="detail-back" onclick="navigateBack()">
+          <svg viewBox="0 0 24 24"><path d="M19 12H5M12 19l-7-7 7-7"/></svg>
+        </div>
+        <div class="detail-fav" id="fav-btn" onclick="toggleFav()">
+          <svg viewBox="0 0 24 24"><path d="M20.84 4.61a5.5 5.5 0 0 0-7.78 0L12 5.67l-1.06-1.06a5.5 5.5 0 0 0-7.78 7.78l1.06 1.06L12 21.23l7.78-7.78 1.06-1.06a5.5 5.5 0 0 0 0-7.78z"/></svg>
+        </div>
+      </div>
+
+      <div class="detail-body">
+        <div class="detail-name" id="venue-name">Kaldi Bar</div>
+        <div class="detail-meta-row">
+          <span id="venue-area">Laugavegur</span>
+          <span class="dot"></span>
+          <span id="venue-distance">200m</span>
+          <span class="dot"></span>
+          <span id="venue-hours">Opið til 02:00</span>
+        </div>
+
+        <div class="detail-status">
+          <div class="detail-status-h">
+            <h3>— Rauntímastaða —</h3>
+            <span class="live"><span class="pulse" style="width: 5px; height: 5px;"></span> Síðast: 2m</span>
+          </div>
+          <div class="status-grid">
+            <div class="status-cell">
+              <div class="status-cell-label">Stemming</div>
+              <div class="status-cell-value hot" id="venue-vibe">Pakkað</div>
+            </div>
+            <div class="status-cell">
+              <div class="status-cell-label">Tónlist</div>
+              <div class="status-cell-value" id="venue-music">80's rokk</div>
+            </div>
+            <div class="status-cell">
+              <div class="status-cell-label">Bjór frá</div>
+              <div class="status-cell-value lime" id="venue-beer">750 kr</div>
+            </div>
+            <div class="status-cell">
+              <div class="status-cell-label">Bið</div>
+              <div class="status-cell-value" id="venue-wait">Engin</div>
+            </div>
+          </div>
+        </div>
+
+        <div class="happyhour-block" id="venue-hh-block">
+          <div class="hh-block-h">— Happy hour núna —</div>
+          <div class="hh-deal" id="venue-hh-deal">Bjór 750 kr · cocktail 1.500 kr</div>
+          <div class="hh-window" id="venue-hh-window">Endar 23:00 · 19 mín eftir</div>
+        </div>
+
+        <div class="section-h" style="padding: 0; margin-top: 20px;">
+          <h2 style="font-size: 18px;">Viðburðir</h2>
+        </div>
+
+        <div class="events-block" id="venue-events">
+          <div class="event-item">
+            <div class="event-time">23:00</div>
+            <div class="event-info">
+              <div class="event-name">Live: Bonaparte Trio</div>
+              <div class="event-tag">Indie · 1.5 klst</div>
+            </div>
+          </div>
+          <div class="event-item">
+            <div class="event-time">01:00</div>
+            <div class="event-info">
+              <div class="event-name">DJ Símon — house</div>
+              <div class="event-tag">Til lokunar</div>
+            </div>
+          </div>
+        </div>
+
+        <button class="checkin-cta" onclick="openCheckin()">
+          Skrá stöðu núna <span class="pts">+50 pt</span>
+        </button>
+
+      </div>
+    </div>
+
+  </div>
+
+  <!-- Tab bar -->
+  <div class="tabbar">
+    <div class="tabbar-inner">
+      <button class="tab active" data-screen="home" onclick="navigateTo('home')">
+        <svg viewBox="0 0 24 24"><path d="M3 9l9-7 9 7v11a2 2 0 0 1-2 2h-4v-7H10v7H6a2 2 0 0 1-2-2z"/></svg>
+        Heim
+      </button>
+      <button class="tab" data-screen="map" onclick="navigateTo('map')">
+        <svg viewBox="0 0 24 24"><path d="M12 22s-8-7.5-8-13a8 8 0 0 1 16 0c0 5.5-8 13-8 13z"/><circle cx="12" cy="9" r="3"/></svg>
+        Kort
+      </button>
+      <button class="tab" data-screen="hh" onclick="navigateTo('hh')">
+        <svg viewBox="0 0 24 24"><path d="M12 2v6m0 0L8 12m4-4l4 4M6 14h12l-1.5 7H7.5z"/></svg>
+        H. Hour
+      </button>
+      <button class="tab" data-screen="events" onclick="navigateTo('events')">
+        <svg viewBox="0 0 24 24"><rect x="3" y="5" width="18" height="16" rx="2"/><line x1="3" y1="10" x2="21" y2="10"/><line x1="8" y1="3" x2="8" y2="7"/><line x1="16" y1="3" x2="16" y2="7"/></svg>
+        Viðburðir
+      </button>
+      <button class="tab" data-screen="profile" onclick="navigateTo('profile')">
+        <svg viewBox="0 0 24 24"><circle cx="12" cy="8" r="4"/><path d="M4 21a8 8 0 0 1 16 0"/></svg>
+        Prófíll
+      </button>
+    </div>
+  </div>
+
+  <!-- ============ CHECK-IN MODAL ============ -->
+  <div class="modal-overlay" id="checkin-modal">
+    <div class="modal">
+      <div class="modal-handle"></div>
+      <div class="modal-h">— Skrá stöðu · <span id="modal-venue-name">Kaldi Bar</span> —</div>
+      <div class="modal-title">Hvernig er <em style="color: var(--hot); font-style: normal;">þarna</em>?</div>
+
+      <div class="checkin-q">
+        <div class="checkin-q-label">Hvað er mikið að gera?</div>
+        <div class="checkin-options" data-q="crowd">
+          <button class="opt" onclick="selectOpt(this)">Tómt</button>
+          <button class="opt" onclick="selectOpt(this)">Rólegt</button>
+          <button class="opt selected" onclick="selectOpt(this)">Fínt</button>
+          <button class="opt" onclick="selectOpt(this)">Pakkað</button>
+        </div>
+      </div>
+
+      <div class="checkin-q">
+        <div class="checkin-q-label">Stemmingin?</div>
+        <div class="checkin-options" data-q="vibe">
+          <button class="opt" onclick="selectOpt(this)">Spjall</button>
+          <button class="opt selected" onclick="selectOpt(this)">Dans</button>
+          <button class="opt" onclick="selectOpt(this)">Quiz</button>
+          <button class="opt" onclick="selectOpt(this)">Live</button>
+        </div>
+      </div>
+
+      <div class="checkin-q">
+        <div class="checkin-q-label">Verð á bjór?</div>
+        <div class="price-input">
+          <input type="number" placeholder="900" id="beer-price" value="900">
+          <span>kr</span>
+        </div>
+      </div>
+
+      <div class="checkin-q">
+        <div class="checkin-q-label">Tónlist?</div>
+        <div class="checkin-options" data-q="music">
+          <button class="opt" onclick="selectOpt(this)">Rokk</button>
+          <button class="opt selected" onclick="selectOpt(this)">Pop</button>
+          <button class="opt" onclick="selectOpt(this)">Jazz</button>
+          <button class="opt" onclick="selectOpt(this)">Hip hop</button>
+          <button class="opt" onclick="selectOpt(this)">Live</button>
+        </div>
+      </div>
+
+      <button class="modal-cta" onclick="submitCheckin()">
+        Senda inn · vinna 50 pt
+      </button>
+    </div>
+  </div>
+
+</div>
+
+<script>
+  // ===================== STATE =====================
+  let points = 1247;
+  let history = ['home'];
+  let currentVenue = null;
+  let activeFilter = 'all';
+
+  const VENUES = {
+    kaldi: { name: 'Kaldi Bar', area: 'Laugavegur', distance: '200m', hours: 'Opið til 02:00', vibe: 'Pakkað', vibeClass: 'hot', music: '80\'s rokk', beer: '750 kr', wait: 'Engin', hh: 'Bjór 750 kr · cocktail 1.500 kr', hhWindow: 'Endar 23:00 · 19 mín eftir',
+      events: [{t:'23:00', n:'Live: Bonaparte Trio', tag:'Indie · 1.5 klst'},{t:'01:00', n:'DJ Símon — house', tag:'Til lokunar'}]},
+    petersen: { name: 'Petersen Svítan', area: 'Ingólfstorg', distance: '350m', hours: 'Opið til 02:00', vibe: 'Pakkað', vibeClass: 'hot', music: 'Indie / live', beer: '1.200 kr', wait: '5 mín',
+      hh: 'Hússdrykkur 1.200 kr', hhWindow: 'Endar 24:00 · 1:19 eftir',
+      events: [{t:'NÚNA', n:'Sigga Beinteins — akústískt', tag:'Live tónlist'},{t:'00:30', n:'DJ-set', tag:'Til lokunar'}]},
+    rok: { name: 'Rök', area: 'Frakkastígur', distance: '450m', hours: 'Opið til 01:00', vibe: 'Sérstakt', vibeClass: 'gold', music: 'Vínýl', beer: '1.300 kr', wait: 'Röð úti',
+      hh: 'Rauðvínsglas 1.000 kr', hhWindow: 'Endar 24:00 · 1:19 eftir',
+      events: [{t:'22:00', n:'Vínýlskvöld — sálartónlist', tag:'DJ Hilda'}]},
+    lemmy: { name: 'Lemmy Bar', area: 'Hverfisgata', distance: '120m', hours: 'Opið til 03:00', vibe: 'Fínt', vibeClass: 'lime', music: 'Eftirvinnu-pop', beer: '900 kr', wait: 'Engin',
+      hh: 'Bjór 900 kr · cocktail 1.500 kr', hhWindow: 'Endar 23:00 · 19 mín eftir',
+      events: [{t:'00:00', n:'DJ Sölvi — funk', tag:'Til 03:00'}]},
+    hurra: { name: 'Húrra', area: 'Tryggvagata', distance: '600m', hours: 'Opið til 04:30', vibe: 'Rólegt', vibeClass: 'cool', music: 'Indie', beer: '800 kr', wait: 'Engin',
+      hh: 'Bjór 800 kr', hhWindow: 'Endar 01:00 · 2:19 eftir',
+      events: [{t:'23:30', n:'Big Pub Quiz — Marvel', tag:'1.500 kr þátttaka'},{t:'01:30', n:'DJ-set', tag:'Til lokunar'}]},
+    skuli: { name: 'Skúli Craft Bar', area: 'Aðalstræti', distance: '550m', hours: 'Opið til 01:00', vibe: 'Fínt', vibeClass: 'lime', music: 'Lounge', beer: '950 kr', wait: 'Engin',
+      hh: 'Craft bjór 950 kr', hhWindow: 'Endar 24:00 · 1:19 eftir',
+      events: [{t:'Á morgun', n:'Reykjavík Jazz Quartet', tag:'Laugardagur 21:00'}]},
+    paloma: { name: 'Paloma', area: 'Naustin', distance: '700m', hours: 'Opið til 04:30', vibe: 'Pakkað', vibeClass: 'hot', music: 'Disco / house', beer: '1.100 kr', wait: '15 mín',
+      hh: 'Engin happy hour núna', hhWindow: '',
+      events: [{t:'00:00', n:'DJ KGB — disco', tag:'Aðalhæð'},{t:'01:00', n:'House-room', tag:'2. hæð'}]}
+  };
+
+  const FEED_DATA = [
+    { id:'kaldi', name:'Kaldi Bar', area:'Laugavegur · 4 mín ganga', vibes:[{t:'Rokk',c:'hot'},{t:'Live tónlist',c:'hot'}], crowd:'busy', crowdLabel:'Pakkað', hh:{old:'1.200', now:'750', endTime:'23:00', ending:true}, ago:'2m', tags:['hh','live','dans'] },
+    { id:'petersen', name:'Petersen Svítan', area:'Ingólfstorg · 5 mín ganga', vibes:[{t:'Live tónlist',c:'hot'},{t:'Indie',c:''}], crowd:'packed', crowdLabel:'Pakkað', hh:{old:'1.800', now:'1.200', endTime:'24:00', ending:false}, ago:'4m', tags:['hh','live'] },
+    { id:'hurra', name:'Húrra', area:'Tryggvagata · 8 mín ganga', vibes:[{t:'Pub quiz',c:'gold'},{t:'Spjall',c:'cool'}], crowd:'medium', crowdLabel:'Fínt', hh:{old:'1.300', now:'800', endTime:'01:00', ending:false}, ago:'1m', tags:['hh','quiz','spjall'] },
+    { id:'paloma', name:'Paloma', area:'Naustin · 9 mín ganga', vibes:[{t:'Dans',c:'hot'},{t:'House',c:''}], crowd:'packed', crowdLabel:'Pakkað', hh:null, ago:'8m', tags:['dans'] },
+    { id:'skuli', name:'Skúli Craft Bar', area:'Aðalstræti · 7 mín ganga', vibes:[{t:'Spjall',c:'cool'},{t:'Lounge',c:''}], crowd:'chill', crowdLabel:'Rólegt', hh:{old:'1.400', now:'950', endTime:'24:00', ending:false}, ago:'12m', tags:['hh','spjall'] },
+  ];
+
+  // ===================== NAV =====================
+  function navigateTo(screen, addHistory = true) {
+    document.querySelectorAll('.screen').forEach(s => s.classList.remove('active'));
+    document.querySelectorAll('.tab').forEach(t => t.classList.remove('active'));
+    const target = document.getElementById('screen-' + screen);
+    if (target) {
+      target.classList.add('active');
+      target.scrollTop = 0;
+    }
+    const tab = document.querySelector(`.tab[data-screen="${screen}"]`);
+    if (tab) tab.classList.add('active');
+    if (addHistory && history[history.length - 1] !== screen) history.push(screen);
+  }
+
+  function navigateBack() {
+    if (history.length > 1) {
+      history.pop();
+      navigateTo(history[history.length - 1], false);
+    } else {
+      navigateTo('home', false);
+    }
+  }
+
+  // ===================== FEED =====================
+  function renderFeed() {
+    const list = document.getElementById('feed-list');
+    const items = FEED_DATA.filter(v => activeFilter === 'all' || v.tags.includes(activeFilter));
+    list.innerHTML = items.map(v => `
+      <div class="venue-card" onclick="openVenue('${v.id}')">
+        <div class="last-update">${v.ago} síðan</div>
+        <div class="venue-card-top">
+          <div>
+            <div class="venue-name">${v.name}</div>
+            <div class="venue-meta">${v.area}</div>
+          </div>
+          <div class="crowd">
+            <div class="crowd-bars ${v.crowd}"><i></i><i></i><i></i><i></i></div>
+            <div class="crowd-label">${v.crowdLabel}</div>
+          </div>
+        </div>
+        <div class="vibe-tags">
+          ${v.vibes.map(vb => `<span class="vibe ${vb.c}">${vb.t}</span>`).join('')}
+        </div>
+        ${v.hh ? `
+          <div class="happyhour-row">
+            <div class="hh-price"><s>${v.hh.old} kr</s>${v.hh.now} kr</div>
+            <div class="hh-time ${v.hh.ending ? 'ending' : ''}">Endar ${v.hh.endTime}</div>
+          </div>
+        ` : ''}
+      </div>
+    `).join('') || '<div style="text-align:center;color:var(--ink-faint);padding:40px;font-family:JetBrains Mono;font-size:11px;text-transform:uppercase;letter-spacing:0.1em;">Engir staðir í þessum flokki núna</div>';
+  }
+
+  function filterFeed(btn, filter) {
+    document.querySelectorAll('#screen-home .chip').forEach(c => c.classList.remove('active'));
+    btn.classList.add('active');
+    activeFilter = filter;
+    renderFeed();
+  }
+
+  // ===================== VENUE =====================
+  function openVenue(id) {
+    const v = VENUES[id];
+    if (!v) return;
+    currentVenue = id;
+
+    document.getElementById('venue-name').textContent = v.name;
+    document.getElementById('venue-area').textContent = v.area;
+    document.getElementById('venue-distance').textContent = v.distance;
+    document.getElementById('venue-hours').textContent = v.hours;
+    const vibeEl = document.getElementById('venue-vibe');
+    vibeEl.textContent = v.vibe;
+    vibeEl.className = 'status-cell-value ' + (v.vibeClass === 'hot' ? 'hot' : v.vibeClass === 'lime' ? 'lime' : '');
+    document.getElementById('venue-music').textContent = v.music;
+    document.getElementById('venue-beer').textContent = v.beer;
+    document.getElementById('venue-wait').textContent = v.wait;
+
+    const hhBlock = document.getElementById('venue-hh-block');
+    if (v.hhWindow) {
+      hhBlock.style.display = 'block';
+      document.getElementById('venue-hh-deal').textContent = v.hh;
+      document.getElementById('venue-hh-window').textContent = v.hhWindow;
+    } else {
+      hhBlock.style.display = 'none';
+    }
+
+    document.getElementById('venue-events').innerHTML = v.events.map(e => `
+      <div class="event-item">
+        <div class="event-time">${e.t}</div>
+        <div class="event-info">
+          <div class="event-name">${e.n}</div>
+          <div class="event-tag">${e.tag}</div>
+        </div>
+      </div>
+    `).join('');
+
+    document.getElementById('modal-venue-name').textContent = v.name;
+
+    navigateTo('venue');
+  }
+
+  function toggleFav() {
+    document.getElementById('fav-btn').classList.toggle('active');
+    showToast('Vistað', false);
+  }
+
+  // ===================== CHECK-IN =====================
+  function openCheckin() {
+    document.getElementById('checkin-modal').classList.add('active');
+  }
+
+  function closeCheckin() {
+    document.getElementById('checkin-modal').classList.remove('active');
+  }
+
+  function selectOpt(btn) {
+    const parent = btn.parentElement;
+    parent.querySelectorAll('.opt').forEach(o => o.classList.remove('selected'));
+    btn.classList.add('selected');
+  }
+
+  function submitCheckin() {
+    closeCheckin();
+    points += 50;
+    updatePoints();
+    setTimeout(() => showToast('+50 stig — takk fyrir!', true), 300);
+  }
+
+  // ===================== POINTS =====================
+  function updatePoints() {
+    const formatted = points.toLocaleString('is-IS');
+    document.getElementById('points-display').textContent = formatted;
+    document.getElementById('profile-points').textContent = formatted;
+    document.querySelectorAll('.pts-mirror').forEach(el => el.textContent = formatted);
+  }
+
+  function redeem(name, cost) {
+    if (points < cost) {
+      showToast('Ekki nóg stig', false);
+      return;
+    }
+    if (confirm(`Innleysa "${name}" fyrir ${cost} stig?`)) {
+      points -= cost;
+      updatePoints();
+      showToast('Innleyst — kódi sendur', true);
+    }
+  }
+
+  // ===================== TOAST =====================
+  function showToast(msg, isPoints = false) {
+    const t = document.getElementById('toast');
+    t.textContent = msg;
+    t.className = 'toast show' + (isPoints ? ' points' : '');
+    setTimeout(() => t.classList.remove('show'), 2200);
+  }
+
+  // ===================== MAP =====================
+  function toggleMapBtn(btn) {
+    btn.parentElement.querySelectorAll('.map-btn').forEach(b => b.classList.remove('active'));
+    btn.classList.add('active');
+  }
+
+  // ===================== AUTH FLOW =====================
+  function showAuth(screen) {
+    document.querySelectorAll('.auth-screen').forEach(s => s.classList.add('hidden'));
+    document.getElementById('auth-' + screen).classList.remove('hidden');
+  }
+
+  function enterApp() {
+    document.querySelectorAll('.auth-screen').forEach(s => s.classList.add('hidden'));
+  }
+
+  // ===================== TIME =====================
+  function updateTime() {
+    const now = new Date();
+    const h = String(now.getHours()).padStart(2,'0');
+    const m = String(now.getMinutes()).padStart(2,'0');
+    document.getElementById('time').textContent = `${h}:${m}`;
+  }
+
+  // Close modal on overlay tap
+  document.getElementById('checkin-modal').addEventListener('click', (e) => {
+    if (e.target.id === 'checkin-modal') closeCheckin();
+  });
+
+  // INIT
+  renderFeed();
+  updateTime();
+  setInterval(updateTime, 30000);
+
+</script>
+
+</body>
+</html>
